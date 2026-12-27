@@ -80,7 +80,7 @@ def main() -> int:
     parser.add_argument("--post", default="post.md")
     parser.add_argument("--article", default="5380961")
     parser.add_argument("--docs", default="docs")
-    parser.add_argument("--cover", default="docs/cover.png")
+    parser.add_argument("--cover", default="docs/cover-288.png")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
