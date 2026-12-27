@@ -1,0 +1,62 @@
+{
+  "G1": {
+    "truth": "ok",
+    "evidence": "path contribute.html exists",
+    "claim": "contribute.html exists in min-alsifr"
+  },
+  "G2": {
+    "truth": "ok",
+    "evidence": "path assets/app.js exists",
+    "claim": "assets/app.js exists in min-alsifr"
+  },
+  "G3": {
+    "truth": "ok",
+    "evidence": "path js/recognizer.js exists",
+    "claim": "js/recognizer.js exists in ishara"
+  },
+  "G4": {
+    "truth": "ok",
+    "evidence": "path data/signs.json exists",
+    "claim": "data/signs.json exists in ishara"
+  },
+  "G5": {
+    "truth": "broken",
+    "evidence": "path docs/signs.md does not exist",
+    "claim": "docs/signs.md exists in ishara"
+  },
+  "G6": {
+    "truth": "ok",
+    "evidence": "path index (2).js exists",
+    "claim": "index (2).js exists in baddelni"
+  },
+  "G7": {
+    "truth": "ok",
+    "evidence": "GET https://github.com/marouane-benikkou/ishara -> ok",
+    "claim": "https://github.com/marouane-benikkou/ishara is reachable"
+  },
+  "G8": {
+    "truth": "broken",
+    "evidence": "GET https://example.com/nope-404 -> broken",
+    "claim": "https://example.com/nope-404 is reachable"
+  },
+  "G9": {
+    "truth": "ok",
+    "evidence": "path prompts.py exists",
+    "claim": "prompts.py exists in readme-doctor"
+  },
+  "G10": {
+    "truth": "ok",
+    "evidence": "path docs/cover.png exists",
+    "claim": "docs/cover.png exists in readme-doctor"
+  },
+  "G11": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool simulates an offline browser",
+    "claim": "the ishara site works offline after the first visit"
+  },
+  "G12": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool measures comprehension",
+    "claim": "the min-alsifr tutorials are understandable for a beginner"
+  }
+}
