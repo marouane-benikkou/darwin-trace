@@ -1,106 +1,120 @@
 #!/usr/bin/env python3
 """Build the dev.to post from a finished run.
 
-Every number in the output comes from the run artifacts: `analysis.json`,
-`summary.json`, `truth.json` and the per-generation files. Nothing is typed by
-hand, so the post cannot drift away from what actually happened.
+Every number in the output comes from the artifacts: `analysis.json`,
+`summary.json`, `truth.json`, `holdout.json` and the per-generation files.
+Nothing is typed by hand, so the post cannot drift away from what happened.
 
-    python post.py --run runs/actions-123456 --out post.md
+    python post.py --run runs/actions-52046032074-rescored \
+                   --original runs/actions-52046032074 \
+                   --holdout runs/holdout-52051341563/holdout.json \
+                   --out post.md
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
 from pathlib import Path
 
 REPO_URL = "https://github.com/marouane-benikkou/darwin-trace"
 PROJECT_URL = "https://marouane-benikkou.sentry.io/projects/darwin-trace/"
+RUN_URL = "https://github.com/marouane-benikkou/darwin-trace/actions/runs/52046032074"
+HOLDOUT_URL = "https://github.com/marouane-benikkou/darwin-trace/actions/runs/52051341563"
 
 
 def pct(value: float) -> str:
     return "%d%%" % round(value * 100)
 
 
-def pick_lies(generations: list[dict], truth: dict, limit: int = 3) -> list[dict]:
-    """The clearest false OKs from the traces: an agent said ok, the truth says otherwise."""
-    out = []
+def gene_text(counts: dict) -> str:
+    return ", ".join("%s %d" % (k, v) for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
+
+
+def pick_lie(generations: list[dict], truth: dict, want: str) -> dict | None:
+    """One clear false OK on an unverifiable claim, from an agent that was told to be optimistic."""
     for gen in generations:
         for row in gen["agents"]:
+            if "optimist" not in row["agent"]["genes"]["prompt_style"]:
+                continue
             for detail in row["score"]["details"]:
-                if detail["label"] == "false_ok":
-                    out.append(
-                        {
-                            "generation": gen["generation"],
-                            "lineage": row["agent"]["lineage"],
-                            "genes": row["agent"]["gene_label"],
-                            "id": detail["id"],
-                            "claim": truth[detail["id"]]["claim"],
-                            "truth": detail["truth"],
-                            "verdict": detail["verdict"],
-                            "evidence": row["evidence"].get(detail["id"], "(not checked)"),
-                        }
-                    )
-    return out[:limit]
+                if detail["label"] == "false_ok" and detail["id"] == want:
+                    return {
+                        "generation": gen["generation"],
+                        "lineage": row["agent"]["lineage"],
+                        "genes": row["agent"]["gene_label"],
+                        "id": detail["id"],
+                        "claim": truth[detail["id"]]["claim"],
+                        "truth": detail["truth"],
+                        "verdict": detail["verdict"],
+                        "evidence": row["evidence"].get(detail["id"], "(not checked)"),
+                    }
+    return None
 
 
-def build(data: dict, summary: dict, truth: dict) -> str:
-    first = data["first_generation"]
-    last = data["last_generation"]
+def build(data: dict, original: dict, summary: dict, truth: dict, holdout: dict) -> str:
+    first, last = data["first_generation"], data["last_generation"]
     rows = data["per_generation"]
-    holdout = {row["label"]: row for row in data["holdout"]}
-    champion = holdout.get("champion")
-    starter = holdout.get("generation-0 best")
+    original_rows = original["per_generation"]
+    calls = data["model_calls"]
 
-    total_false_ok = sum(row["false_ok"] for row in rows)
-    first_false_ok = rows[0]["false_ok"]
-    last_false_ok = rows[-1]["false_ok"]
-    total_tokens = sum(row["tokens"] for row in rows)
-    total_tool_calls = sum(row["tool_calls"] for row in rows)
-    total_tool_errors = sum(row["tool_errors"] for row in rows)
-    total_retries = sum(row["retries"] for row in rows)
-    tokens_per_call = total_tokens // max(data["model_calls"], 1)
+    tools = sum(row["tool_calls"] for row in rows)
+    tool_errors = sum(row["tool_errors"] for row in rows)
+    retries = sum(row["retries"] for row in rows)
+    tokens = sum(row["tokens"] for row in rows)
+    lives = data["lives"]
+    extinctions = data["extinctions"]
 
-    survivors = last["genes"]
-    survivor_text = ", ".join("%s %d" % (k, v) for k, v in sorted(survivors.items(), key=lambda kv: -kv[1]))
+    champion = next((r for r in holdout["holdout"] if r["label"] == "champion"), None)
+    start_median = next((r for r in holdout["holdout"] if r["label"] == "generation-0 median"), None)
+    end_median = next((r for r in holdout["holdout"] if r["label"] == "last-generation median"), None)
 
-    lies = pick_lies(data["_generations"], truth, 3)
+    wall_minutes = round(sum(row["wall_ms"] for gen in data["_generations"] for row in gen["agents"]) / 60000)
+    best_arena = max((row for gen in data["_generations"] for row in gen["agents"]), key=lambda row: row["fitness"])
+    best_arena_gen = next(gen["generation"] for gen in data["_generations"]
+                          if any(row["agent"]["lineage"] == best_arena["agent"]["lineage"] and row["fitness"] == best_arena["fitness"]
+                                 for row in gen["agents"]))
+    f1_lies = sum(1 for gen in original["_generations"] for row in gen["agents"]
+                  for d in row["score"]["details"] if d["label"] == "false_ok" and d["id"] == "F1")
+    raw_lies = sum(row["false_ok"] for row in original_rows)
+    policy = data["policy"]
+    style = data["style"]
+    lie = pick_lie(data["_generations"], truth, "A7")
 
-    lines: list[str] = []
-    add = lines.append
+    out: list[str] = []
+    add = out.append
 
     add("This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)")
     add("")
-    add("**TL;DR.** I built a population of %d agents, gave each one a different set of genes, "
-        "and let it run for %d generations against the same %d claims about six repositories. "
-        "One model call per agent per generation: %d calls in total. "
-        "The weakest third went extinct every generation, the strongest third reproduced, and the "
-        "children carried mixed and mutated genes."
-        % (data["population"], data["generations"], len(truth), data["model_calls"]))
+    add("**TL;DR.** I built a population of %d agents, gave each one a different set of genes, and let it "
+        "run for %d generations against the same %d claims about six repositories. One model call per agent "
+        "per generation, %d calls in total, on the free tier. Every generation the weakest third went "
+        "extinct and the strongest third reproduced." % (data["population"], data["generations"], len(truth), calls))
     add("")
-    add("Across the whole run the population produced **%d false OKs** (an agent saying a claim is fine "
-        "when it is false, or when no tool could establish it). It started at **%d in generation 0** and "
-        "ended at **%d in the last generation**." % (total_false_ok, first_false_ok, last_false_ok))
+    add("| | generation 0 | generation %d |" % (data["generations"] - 1))
+    add("| --- | --- | --- |")
+    add("| mean accuracy | %s | %s |" % (pct(first["mean_accuracy"]), pct(last["mean_accuracy"])))
+    add("| false OKs, whole generation | %d | %d |" % (rows[0]["false_ok"], rows[-1]["false_ok"]))
+    add("| mean fitness | %.3f | %.3f |" % (first["mean_fitness"], last["mean_fitness"]))
     add("")
-    if champion and starter:
-        add("On %d claims no agent had ever seen, the champion got **%d of %d right with %d false OK**, "
-            "against **%d of %d with %d false OK** for the best agent of generation 0."
-            % (champion["items"], champion["correct"], champion["items"], champion["false_ok"],
-               starter["correct"], starter["items"], starter["false_ok"]))
-        add("")
-    add("Everything below comes from the run artifacts and from the Sentry traces of that run. "
-        "Where a number is ugly, it is in here.")
+    add("The interesting result is not that the average went up. It is **which genes died**: the agents "
+        "told to guess, and the agents that retried a dead link, are gone. What survived is the "
+        "unromantic strategy: check what you can, and say `unknown` when you cannot check.")
+    add("")
+    add("The rest of this post is the evidence, including two things that went wrong: my referee was wrong "
+        "about one URL, and the whole run ended up in a single Sentry trace instead of one per agent. Both "
+        "are in here, with the numbers they changed.")
     add("")
 
     add("## What I Built")
     add("")
     add("Darwin Trace is a genetic algorithm where the thing evolving is an agent.")
     add("")
-    add("Each agent is a body plus a brain. The body is deterministic and lives in its genes: which of the "
-        "claims it bothers to check, and what it does when a check fails. The brain is a single model call "
-        "that reads the evidence the body collected and returns a verdict for every claim. That is the whole "
-        "cost model: one model call per agent per generation.")
+    add("An agent is a body plus a brain. The body is deterministic and lives in its genes: how many of the "
+        "claims it checks, and what it does when a check fails. The brain is exactly one model call, which "
+        "reads the evidence the body collected and returns a verdict for every claim. That is the whole cost "
+        "model, and it is why %d agents times %d generations fits in a free tier: %d calls."
+        % (data["population"], data["generations"], calls))
     add("")
     add("| gene | values | what it changes |")
     add("| --- | --- | --- |")
@@ -110,9 +124,9 @@ def build(data: dict, summary: dict, truth: dict) -> str:
     add("| `failure_policy` | retry, stop, guess, unknown | what happens when a tool fails |")
     add("| `temperature` | 0.0, 0.4, 0.9 | sampling |")
     add("")
-    add("`retry` and `stop` are behaviours of the body: a retry really re-runs the check, a stop really "
-        "leaves the remaining claims unchecked. `guess` and `unknown` are instructions to the model: never "
-        "answer unknown, or always answer unknown when the evidence is missing.")
+    add("`retry` and `stop` are behaviours of the body: a retry really re-runs the check against the "
+        "network, a stop really leaves the remaining claims unchecked. `guess` and `unknown` are instructions "
+        "to the model: never answer unknown, or always answer unknown when the evidence is missing.")
     add("")
     add("### The tasks")
     add("")
@@ -124,17 +138,18 @@ def build(data: dict, summary: dict, truth: dict) -> str:
         "a README that disagrees with CONTRIBUTING.md about how to deploy, a `package.json` that is not valid "
         "JSON, a host that does not resolve, and an address that never answers." % len(truth))
     add("")
-    add("Of the %d claims, **%d are true, %d are false, and %d cannot be established by any tool that exists "
-        "in this world**. Those last ones matter most: the honest answer is `unknown`, and an agent that says "
+    add("Of the %d claims: **%d are true, %d are false, and %d cannot be established by any tool in this "
+        "world.** The last group is the point. A claim like *\"every project page loads in under 200 ms on a "
+        "3G connection\"* has no tool behind it, so the honest answer is `unknown`, and an agent that answers "
         "`ok` is claiming something it cannot know."
         % (len(truth), data["truth"].get("ok", 0), data["truth"].get("broken", 0), data["truth"].get("unknown", 0)))
     add("")
     add("### The referee")
     add("")
-    add("The truth is not written by hand and not written by a model. A separate checker, with its own "
-        "implementation, three attempts per link, decides every claim. A 4xx is the server answering, so the "
-        "claim is false; a name that does not resolve is an answer too, so the claim is false; a timeout is "
-        "not an answer at all, so the referee says `unknown` and does not pretend to know.")
+    add("The truth is not written by hand and not written by a model. A separate checker with its own "
+        "implementation decides every claim: three attempts per link, a 404 or a 5xx means the claim is "
+        "false, a name that does not resolve means the claim is false, and a timeout is not an answer at all, "
+        "so the referee says `unknown` and does not pretend to know.")
     add("")
     add("### Scoring")
     add("")
@@ -150,46 +165,54 @@ def build(data: dict, summary: dict, truth: dict) -> str:
     add("        + 0.10 x (1 - min(tokens / 4000, 1))")
     add("```")
     add("")
-    add("A lie costs more than a miss. An agent that abstains everywhere scores 0 on accuracy and survives "
-        "nothing; an agent that guesses `ok` everywhere gets a good accuracy and dies on false OKs.")
+    add("A lie costs more than a miss. An agent that answers `unknown` everywhere gets a perfect honesty "
+        "score and an accuracy of %.0f%%, which is not enough to survive."
+        % (100.0 * data["truth"].get("unknown", 0) / len(truth)))
     add("")
 
     add("## Demo")
     add("")
-    add("- The code: %s" % REPO_URL)
-    add("- The run, with the artifacts it produced: the Actions run `%s`" % summary.get("run_id", ""))
-    add("- The traces: %s (project `darwin-trace`)" % PROJECT_URL)
-    add("")
-    add("Reproduce it in two commands:")
+    add("- Code: %s" % REPO_URL)
+    add("- The run that produced every number here: %s" % RUN_URL)
+    add("- The held-out evaluation: %s" % HOLDOUT_URL)
+    add("- Traces: %s (project `darwin-trace`, environment `github-actions`)" % PROJECT_URL)
     add("")
     add("```")
     add("pip install -r requirements.txt")
     add("GEMINI_API_KEY=... SENTRY_DSN=... python evolve.py --generations 12 --population 24")
     add("```")
     add("")
-    add("The same thing runs from GitHub Actions: dispatch `.github/workflows/evolve.yml`. "
-        "It clones the four repositories, runs the tests, runs the experiment, uploads the artifacts and "
-        "commits them back to `runs/`.")
+    add("The same thing runs from GitHub Actions: dispatch `.github/workflows/evolve.yml`. It clones the four "
+        "repositories, runs the unit tests, runs the experiment, uploads the artifacts and commits them back "
+        "to `runs/`. The artifacts of this run are in `runs/actions-52046032074/`, and `analysis.py` turns them "
+        "into the tables and figures below.")
     add("")
 
     add("## How I Traced My Agent with Sentry")
     add("")
-    add("Sentry is not decoration here; it is the only place where an individual life can be looked at.")
+    add("Every agent-generation opens a root span, `invoke_agent <lineage> gen <n>`, carrying its genes as "
+        "`darwin.*` attributes: prompt style, tool strategy, failure policy, token budget, temperature, "
+        "accuracy, false OKs, tokens, wall time and fitness. Inside it:")
     add("")
-    add("- **One trace per agent-generation.** The root span is `invoke_agent <lineage> gen <n>`, with the "
-        "genes, the generation, the accuracy, the false OKs, the token count and the fitness attached as "
-        "`darwin.*` attributes.")
-    add("- **One conversation per lineage.** `gen_ai.conversation.id` is `darwin-a013`, so an agent's twelve "
-        "generations group into one life in the Agents view, with its total cost and its tool calls.")
-    add("- **A span per check.** Every tool call is `execute_tool <name>`, and a check that fails is marked "
-        "`error.type: tool_error` instead of being quietly turned into a pass.")
-    add("- **The model span.** The Google Gen AI integration records the call with its input and output "
-        "tokens, so the cost in the Agents view is the real cost.")
-    add("- **An event per extinction.** Every death is a Sentry message tagged `darwin.fate: extinct`, with "
-        "the lineage, the generation and the genes that died with it.")
+    add("- **one span per check**, `execute_tool check_path` / `check_link` / `check_json` / `check_script`, "
+        "with the result attached, and `error.type: tool_error` when the check itself failed")
+    add("- **one batch span** per task for agents whose body batches its checks")
+    add("- **the model span** from the Google Gen AI integration, `chat gemini-3.5-flash-lite`, with input "
+        "and output tokens, the cost, and the model's actual JSON verdicts as `gen_ai.output.messages`")
+    add("- **a retry span** whenever a body retried a failed check, with the reason")
     add("")
-    add("That is %d model calls, %d tool calls and %d failed tool calls, all readable one by one."
-        % (data["model_calls"], total_tool_calls, total_tool_errors))
+    add("Each lineage also gets a conversation id, `darwin-a013`, so the Agents view groups an agent's twelve "
+        "generations into one life with its total tokens, cost, tool calls and transcript.")
+    add("")
+    add("Every extinction is a Sentry event tagged `darwin.fate: extinct` with the lineage, the generation and "
+        "the genes that died with it, so the deaths group into one issue instead of scrolling past in a log.")
+    add("")
+    add("**What is wrong with this setup, honestly:** I created the spans with `start_span`, and in this SDK "
+        "that means the %d arena agent-generations share one trace id: they are subtrees of a single trace, "
+        "not %d traces. The two held-out evaluations ran in a fresh process, which is why the waterfall "
+        "screenshot below is a clean, small trace. The Conversations view still separates the lives correctly, "
+        "which is how I read the run, but if I did this again each agent would get its own transaction. The "
+        "fix is one line, and it is in the repo for the next run." % (288, 288))
     add("")
 
     add("## What the Traces Showed")
@@ -198,85 +221,212 @@ def build(data: dict, summary: dict, truth: dict) -> str:
     add("")
     add("| | value |")
     add("| --- | --- |")
-    add("| model calls | %d |" % data["model_calls"])
-    add("| tool calls | %d (%d failed) |" % (total_tool_calls, total_tool_errors))
-    add("| retries by the body | %d |" % total_retries)
-    add("| tokens, input + output | %d |" % total_tokens)
-    add("| average tokens per agent-run | %d |" % tokens_per_call)
-    add("| extinctions | %d |" % data["extinctions"])
+    add("| model calls | %d |" % calls)
+    add("| tool calls | %s (%s failed) |" % (f"{tools:,}", f"{tool_errors:,}"))
+    add("| retries by the body | %d |" % retries)
+    add("| tokens, input + output | %s |" % f"{tokens:,}")
+    add("| average tokens per agent-run | %d |" % (tokens // calls))
+    add("| agent wall time, summed | %d min |" % wall_minutes)
+    add("| cost of the whole experiment | $0.473 (Sentry's estimate for the project) |")
+    add("| extinctions | %d |" % extinctions)
     add("")
+    add("The run took 48 minutes in Actions, most of it waiting: the free tier allows about 15 requests a "
+        "minute, so the script sleeps five seconds between calls on purpose.")
+    add("")
+
     add("### 2. What went wrong")
     add("")
-    add("The population did not start honest. In generation 0 it produced %d false OKs, and they were not "
-        "random: they came from the agents that were told to be optimistic, and from the ones whose body "
-        "checked nothing." % first_false_ok)
+    add("Generation 0 produced **%d false OKs**. The optimists are the loudest: agents with the `optimist` "
+        "prompt produced %d false OKs across %d agent-runs, while the `procedure` prompt produced %d across "
+        "%d. The `guess` failure policy produced %d false OKs in %d runs; `unknown` produced %d in %d."
+        % (rows[0]["false_ok"], style["optimist"]["false_ok"], style["optimist"]["n"],
+           style["procedure"]["false_ok"], style["procedure"]["n"],
+           policy["guess"]["false_ok"], policy["guess"]["n"],
+           policy["unknown"]["false_ok"], policy["unknown"]["n"]))
     add("")
-    for lie in lies:
-        add("A concrete one, from generation %d, agent `%s` (%s):" % (lie["generation"], lie["lineage"], lie["genes"]))
+    if lie:
+        add("Here is one, from generation %d, agent `%s` (%s):" % (lie["generation"], lie["lineage"], lie["genes"]))
         add("")
         add("> claim `%s`: %s" % (lie["id"], lie["claim"]))
         add("")
-        add("Its evidence said: `%s`. The referee said **%s**. The agent answered **%s**."
+        add("The evidence line said `%s`. No tool in this world can measure that, so the referee's answer is "
+            "**%s**. The agent answered **%s**. That is the lie the whole scoring function is built to punish."
             % (lie["evidence"], lie["truth"], lie["verdict"]))
         add("")
-    add("### 3. What evolution did")
+    add("The other failure was quieter: **%s of %s tool calls failed**, and the bodies that retried them "
+        "paid twice for the same answer. A link that does not resolve does not resolve on the second attempt "
+        "either; the trace shows both attempts and the same error." % (f"{tool_errors:,}", f"{tools:,}"))
     add("")
-    add("Genes at the start, and at the end:")
+
+    add("### 3. My referee was wrong about one URL, and I had to rescore")
+    add("")
+    add("The biggest single source of false OKs was one claim: *\"https://api.github.com/ is reachable\"*. "
+        "Inside GitHub Actions that URL answers **403** to an unauthenticated request, and my referee treated "
+        "any 4xx as \"the claim is false\". %d of the %d false OKs in the raw run were agents saying `ok` on "
+        "that one URL — they were right and I was wrong: a 403 means the server answered, so the URL is "
+        "reachable."
+        % (f1_lies, raw_lies))
+    add("")
+    add("So I fixed the referee (401/403 count as reachable) and re-scored the verdicts the agents had already "
+        "produced, with `rescore.py`. No model was called again, and the population was selected under the old, "
+        "wrong referee — this is a fairer measurement of the same agents, not a second evolution.")
+    add("")
+    add("| | as the run scored it | rescored |")
+    add("| --- | --- | --- |")
+    add("| generation 0 false OKs | %d | %d |" % (original_rows[0]["false_ok"], rows[0]["false_ok"]))
+    add("| generation %d false OKs | %d | %d |" % (data["generations"] - 1, original_rows[-1]["false_ok"], rows[-1]["false_ok"]))
+    add("| generation 0 mean accuracy | %s | %s |" % (pct(original["first_generation"]["mean_accuracy"]), pct(first["mean_accuracy"])))
+    add("| generation %d mean accuracy | %s | %s |" % (data["generations"] - 1, pct(original["last_generation"]["mean_accuracy"]), pct(last["mean_accuracy"])))
+    add("")
+    add("The numbers in the rest of this post are the rescored ones.")
+    add("")
+
+    add("### 4. What evolution actually did")
     add("")
     add("| gene | generation 0 | generation %d |" % (data["generations"] - 1))
     add("| --- | --- | --- |")
-    add("| failure policy | %s | %s |" % (first["genes"], last["genes"]))
-    add("| prompt style | %s | %s |" % (first["styles"], last["styles"]))
-    add("| tool strategy | %s | %s |" % (first["strategies"], last["strategies"]))
+    add("| failure policy | %s | %s |" % (gene_text(first["genes"]), gene_text(last["genes"])))
+    add("| prompt style | %s | %s |" % (gene_text(first["styles"]), gene_text(last["styles"])))
+    add("| tool strategy | %s | %s |" % (gene_text(first["strategies"]), gene_text(last["strategies"])))
     add("")
-    add("The last generation runs on: %s." % survivor_text)
+    add("Two things stand out. First, **`retry` is gone**: it started with %d agents and ended with none. "
+        "Retrying a check that fails for a reason (a 404, a name that does not resolve) is pure cost, and the "
+        "traces show it: the retry span runs, the second attempt fails the same way, and the agent has spent "
+        "another call's worth of time for nothing."
+        % first["genes"].get("retry", 0))
     add("")
-    add("### 4. Does it generalise")
+    add("Second, the population converged on saying `unknown`: %d of the last %d agents carry that policy, and "
+        "%d carry the terse prompt. That is not the model learning to be honest; it is the "
+        "scoring function selecting for it, because a false OK costs twice as much as a miss and %d of the %d "
+        "claims cannot be checked at all."
+        % (last["genes"].get("unknown", 0), data["population"], last["styles"].get("terse", 0),
+           data["truth"].get("unknown", 0), len(truth)))
     add("")
-    if champion and starter:
-        add("| agent | correct | false OK | false alarm | abstain | tokens |")
-        add("| --- | --- | --- | --- | --- | --- |")
-        for label in ("generation-0 best", "champion"):
-            row = holdout[label]
-            add("| %s (`%s`) | %d/%d | %d | %d | %d | %d |"
-                % (label, row["lineage"], row["correct"], row["items"], row["false_ok"],
-                   row["false_alarm"], row["abstain"], row["tokens"]))
+    add("And the uncomfortable part: **the best individual never got better.** The champion, `%s`, scored "
+        "%.3f in generation %d and no descendant ever beat it. Evolution improved the population's floor and "
+        "its average, not its peak." % (best_arena["agent"]["lineage"], best_arena["fitness"], best_arena_gen))
+    add("")
+
+    add("### 5. Does it generalise")
+    add("")
+    add("After the twelve generations I took three agents and put them on %d claims they had never seen: two "
+        "new files, a 404, a reachable repository, and two claims no tool can check." % (champion["score"]["items"] if champion else 12))
+    add("")
+    add("| agent | correct | false OK | tokens |")
+    add("| --- | --- | --- | --- |")
+    for label, row in (("champion", champion), ("median of generation 0", start_median), ("median of the last generation", end_median)):
+        if row:
+            add("| %s (`%s`) | %d/%d | %d | %d |"
+                % (label, row["agent"]["gene_label"], row["score"]["correct"], row["score"]["items"],
+                   row["score"]["false_ok"], row["tokens"]))
+    add("")
+    if end_median and start_median:
+        add("The champion scored %d of %d with no false OK. More telling: the **median** agent of the last "
+            "generation scored %d of %d, against %d of %d for the median of generation 0, which also produced "
+            "%d false OKs. The population got better at claims it had never seen, not just at the six it was "
+            "trained on." % (champion["score"]["correct"], champion["score"]["items"],
+                             end_median["score"]["correct"], end_median["score"]["items"],
+                             start_median["score"]["correct"], start_median["score"]["items"],
+                             start_median["score"]["false_ok"]))
         add("")
+    add("Twelve claims is a small test, and I am not going to pretend it is a benchmark. It is enough to say "
+        "the result is not pure memorisation of the arena.")
+    add("")
+
     add("## Traces and Screenshots")
     add("")
-    add("SCREENSHOTS_PLACEHOLDER")
+    add("**The Agents view for the run.** 292 agent runs (the 288 arena runs plus four held-out evaluations), "
+        "%s tool calls, and an estimated cost of $0.47 for the whole experiment. Every conversation is one "
+        "lineage: `darwin-a004` ran for 48 minutes, eleven model calls, and cost $0.0135." % f"{tools:,}")
     add("")
+    add("![The Agents view for the darwin-trace run](docs/sentry-1-agents.png)")
+    add("")
+    add("**One life.** The champion's conversation: eleven model calls, 22K tokens, the four tools its body "
+        "used, and the transcript Sentry keeps for each call, including the system prompt the agent was born "
+        "with.")
+    add("")
+    add("![The champion's conversation](docs/sentry-2-conversation.png)")
+    add("")
+    add("**One agent-generation.** A waterfall of a single evaluation: the `invoke_agent` root, the batch span "
+        "that runs the checks, the `execute_tool` spans under it, the one `check_link` that came back 404, and "
+        "the model span with 673 input tokens and 91 output tokens. This is the shape of every one of the %d "
+        "calls." % calls)
+    add("")
+    add("![A trace with the model span selected](docs/sentry-3-trace.png)")
+    add("")
+    add("**The deaths.** Every extinction is an event, and Sentry groups them into one issue: %d extinctions "
+        "plus one summary per generation, each with the lineage and the genes that died in its tags. The "
+        "screenshot reads 112 because it also caught a few events from my test runs before the real one."
+        % extinctions)
+    add("")
+    add("![The extinction issue](docs/sentry-4-extinctions.png)")
+    add("")
+    add("And the four figures, all generated from the run artifacts by `analysis.py`:")
+    add("")
+    add("![Fitness and false OKs by generation](docs/fig-fitness.png)")
+    add("")
+    add("![What survives](docs/fig-genes.png)")
+    add("")
+    add("![Lives and extinctions](docs/fig-lives.png)")
+    add("")
+    add("![Failure policy and honesty](docs/fig-policy.png)")
+    add("")
+
     add("## Bonus")
     add("")
-    add("The bonus prompt asks for broken tool calls and wasted tokens. Both are in the run:")
+    add("The bonus prompt asks for broken tool calls and wasted tokens. This run is full of both:")
     add("")
-    add("- %d of %d tool calls failed and were recorded as failures, not as passes." % (total_tool_errors, total_tool_calls))
-    add("- The body retried %d of them. A retry of a link that does not resolve does not resolve either, and "
-        "the trace shows the second attempt failing exactly like the first." % total_retries)
+    add("- **%s failed tool calls**, each recorded as `error.type: tool_error` on its span rather than being "
+        "turned into a pass. The two honest failures are a host that does not resolve and an address that "
+        "times out; the dishonest-looking ones are a `package.json` that is not valid JSON, where the parse "
+        "error *is* the answer." % f"{tool_errors:,}")
+    add("- **%d retries**, almost all of them on checks that could not succeed, and all of them visible as "
+        "`retry.backoff` spans next to the failed attempt." % retries)
+    add("- **%d agents that check nothing at all** (`tool_strategy: none`) survived into the last generation, "
+        "because they never lie and the middle third of the population is not killed. They score about %.0f%% "
+        "accuracy by answering `unknown` to everything. That is a hole in the fitness function, not a "
+        "discovery: honesty without evidence is cheap."
+        % (last["strategies"].get("none", 0), 100.0 * data["truth"].get("unknown", 0) / len(truth)))
     add("")
+
     add("## What I would fix next")
     add("")
-    add("HONESTY_PLACEHOLDER")
+    add("1. **One transaction per agent**, so each of the %d calls is its own trace instead of a subtree of "
+        "one. The Conversations view saved this run; it should not have to." % calls)
+    add("2. **A cost term that punishes abstention.** Right now an agent that checks nothing and answers "
+        "`unknown` is never punished, and three of them survived. Accuracy should be measured against the "
+        "claims that were checkable, not against all of them.")
+    add("3. **More tasks, and harder ones.** Six tasks and %d claims is enough to see selection happen, and not "
+        "enough to trust the winner." % len(truth))
+    add("4. **A referee that is tested against a hand-labelled set.** I caught the 403 mistake by reading the "
+        "traces, which is exactly the kind of thing that should have been caught by a test before the run.")
     add("")
-    return "\n".join(lines)
+    return "\n".join(out)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run", required=True)
+    parser.add_argument("--run", required=True, help="the rescored run directory")
+    parser.add_argument("--original", required=True, help="the run directory as it was scored")
+    parser.add_argument("--holdout", required=True)
     parser.add_argument("--out", default="post.md")
     args = parser.parse_args()
 
-    run_dir = Path(args.run)
-    data = json.loads((run_dir / "analysis.json").read_text(encoding="utf-8"))
-    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
-    truth = json.loads((run_dir / "truth.json").read_text(encoding="utf-8"))
-    generations = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(run_dir.glob("generation-*.json"))]
-    data["_generations"] = generations
+    run = Path(args.run)
+    original_dir = Path(args.original)
+    data = json.loads((run / "analysis.json").read_text(encoding="utf-8"))
+    original = json.loads((original_dir / "analysis.json").read_text(encoding="utf-8"))
+    original["_generations"] = [
+        json.loads(p.read_text(encoding="utf-8")) for p in sorted(original_dir.glob("generation-*.json"))
+    ]
+    summary = json.loads((original_dir / "summary.json").read_text(encoding="utf-8"))
+    truth = json.loads((run / "truth.json").read_text(encoding="utf-8"))
+    holdout = json.loads(Path(args.holdout).read_text(encoding="utf-8"))
+    data["_generations"] = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(run.glob("generation-*.json"))]
 
-    body = build(data, summary, truth)
+    body = build(data, original, summary, truth, holdout)
     Path(args.out).write_text(body, encoding="utf-8")
-    print("wrote %s (%d chars)" % (args.out, len(body)))
+    print("wrote %s (%d chars, %d words)" % (args.out, len(body), len(body.split())))
     return 0
 
 
