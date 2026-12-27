@@ -93,7 +93,7 @@ Every extinction is a Sentry event tagged `darwin.fate: extinct` with the lineag
 | tool calls | 9,865 (1,054 failed) |
 | retries by the body | 319 |
 | tokens, input + output | 766,234 |
-| average tokens per agent-run | 2,642 |
+| average tokens per agent-run (766,234 / 288) | 2,661 |
 | agent wall time, summed | 21 min |
 | cost of the whole experiment | $0.476 (Sentry's estimate for the project) |
 | extinctions | 96 |
@@ -157,7 +157,7 @@ Twelve claims is a small test, and I am not going to pretend it is a benchmark. 
 
 ## Traces and Screenshots
 
-**The Agents view for the run.** Sentry reports 298 agent runs, 9,646 tool calls and an estimated $0.476. The 298 are the 288 arena runs plus ten held-out evaluations (two inside the first run, then two and three in the two re-evaluations). Sentry's numbers count the spans it received; the numbers in the text count what the code did, which is 9,865 tool calls in the twelve generations alone. Where the two differ, the text follows the artifacts.
+**The Agents view for the run.** Sentry reports 298 agent runs, 9,646 tool calls and an estimated $0.476. The 298 add up as 288 arena runs plus ten held-out evaluations: 2 inside the first run, then 2 in the first re-evaluation, 3 in the second and 3 in the third (2 + 2 + 3 + 3 = 10). Sentry counts the spans it received; the numbers in the text count what the code did, which is 9,865 tool calls in the twelve generations alone. Where the two differ, the text follows the artifacts.
 
 ![The Agents view for the darwin-trace run](docs/sentry-1-agents.png)
 
@@ -185,7 +185,7 @@ And four figures, all generated from the run artifacts by `analysis.py`:
 
 ![Lives and extinctions](docs/fig-lives.png)
 
-*One bar per lineage, from the generation it was born to the generation it last ran. Green survived to generation 11, red went extinct. 112 lineages in total, 88 of them dead.*
+*One bar per lineage, from the generation it was born to the generation it last ran. Green means the agent ran in generation 11, red means it was gone before then: 112 lineages, 24 green, 88 red. That 88 is 8 fewer than the 96 extinctions because the last eight deaths happened after generation 11 had already run, so those agents still have a green bar.*
 
 ![Failure policy and honesty](docs/fig-policy.png)
 
