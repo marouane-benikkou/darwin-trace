@@ -145,6 +145,8 @@ And the uncomfortable part: **the ceiling barely moved.** Generation 0 already h
 
 After the twelve generations I took three agents and put them on 12 claims they had never seen: eight file claims, two links (one of them a 404), and two claims no tool can check.
 
+Before the numbers, the one that is not a result: the first held-out pass, the one inside the arena run, recorded nothing at all. My verdict parser matched ids like `A1`, the held-out ids are `G1` to `G12`, so it stored an empty dict and scored 0 of 12. That 0 lives in `runs/actions-52046032074/summary.json` and it means nothing; it is a parser bug, not a measurement. I fixed the parser, re-ran the evaluation twice, and the table below is the last run, `runs/holdout-52051919266/holdout.json`, where every agent has twelve stored verdicts.
+
 | agent | correct | false OK | tokens |
 | --- | --- | --- | --- |
 | champion, best of the twelve generations (`terse/batch/2200/unknown/t0.4`) | 12/12 | 0 | 719 |
