@@ -20,9 +20,11 @@ to check its evidence, or does it learn to sound confident?
 
 ## What a life costs
 
-One model call per agent per generation: 24 × 12 = 288 calls, plus the held-out
-evaluations at the end (three agents, one call each, in a separate run). The body (which checks to run, what to do when one fails)
-is deterministic and written in the genes; the model only makes the judgement.
+One model call per agent per generation: 24 × 12 = 288 calls, plus one call per
+held-out evaluation. The final evaluation scored three agents (the champion and
+the median agent of the first and last generations), one call each, in a separate
+run. The body (which checks to run, what to do when one fails) is deterministic
+and written in the genes; the model only makes the judgement.
 
 ## The six tasks
 
@@ -65,7 +67,11 @@ runs the experiment, uploads the artifacts and commits them back to `runs/`.
 
 ## What Sentry sees
 
-* one trace per agent-generation, named `invoke_agent <lineage> gen <n>`
+* an `invoke_agent <lineage> gen <n>` span per agent-generation. In the run above
+  all 288 of them share one trace id, because they were created with
+  `start_span` inside one process: they are subtrees of a single trace. Giving
+  each agent its own transaction is the next change; the traces of the held-out
+  evaluations, which ran in their own processes, are separate and clean.
 * one conversation per lineage (`darwin-a013`), so an agent's twelve generations
   are grouped as one life
 * a tool span per check, with `error.type: tool_error` on the ones that failed
