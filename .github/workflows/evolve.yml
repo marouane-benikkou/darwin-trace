@@ -1,0 +1,78 @@
+name: darwin-trace
+
+# Runs the whole experiment: 24 agents, 12 generations, then the champion on
+# held-out tasks. Everything the post reports is produced here.
+#
+# Repository secrets:
+#   GEMINI_API_KEY  a Google AI Studio key (free tier: gemini-3.5-flash-lite)
+#   SENTRY_DSN      the DSN of the Sentry project darwin-trace
+on:
+  workflow_dispatch:
+    inputs:
+      generations:
+        description: "Generations to run"
+        default: "12"
+      population:
+        description: "Agents per generation"
+        default: "24"
+      delay:
+        description: "Seconds between model calls (free tier allows 15/min)"
+        default: "5"
+      resume:
+        description: "Skip generations already written to runs/"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Evolve
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_ENVIRONMENT: github-actions
+        run: |
+          python evolve.py \
+            --generations "${{ inputs.generations }}" \
+            --population "${{ inputs.population }}" \
+            --delay "${{ inputs.delay }}" \
+            ${{ inputs.resume && '--resume' || '' }} \
+            --out "runs/actions-${{ github.run_id }}"
+
+      - name: Upload the artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: darwin-trace-run
+          path: runs/
+          if-no-files-found: warn
+
+      - name: Commit the run artifacts
+        if: always()
+        run: |
+          git config user.name "darwin-trace"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A runs/
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "run ${{ github.run_id }}: generations=${{ inputs.generations }} population=${{ inputs.population }}"
+            git push
+          fi

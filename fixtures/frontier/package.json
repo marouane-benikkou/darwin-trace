@@ -1,0 +1,14 @@
+{
+  "name": "frontier",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
