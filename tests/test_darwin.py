@@ -65,6 +65,10 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(row["missing"], 1)
         self.assertEqual(row["accuracy"], 0.0)
 
+    def test_parse_reads_two_digit_holdout_ids(self):
+        text = '{"verdicts": {"G1": "ok", "G12": "broken"}}'
+        self.assertEqual(agentrun.parse_verdicts(text), {"G1": "ok", "G12": "broken"})
+
     def test_parse_survives_a_truncated_answer(self):
         text = '{"verdicts": {"A1": "ok", "A2": "broken", "A3": "unk'
         self.assertEqual(agentrun.parse_verdicts(text), {"A1": "ok", "A2": "broken"})

@@ -26,7 +26,7 @@ ORIGIN = "auto.ai.darwin_trace"
 RETRY_CODES = (429, 500, 502, 503, 504)
 MODEL_RETRIES = 4
 
-VERDICT_RE = re.compile(r'"([A-F][0-9])"\s*:\s*"(ok|broken|unknown)"')
+VERDICT_RE = re.compile(r'"([A-Z][0-9]{1,2})"\s*:\s*"(ok|broken|unknown)"')
 
 
 @dataclass

@@ -148,6 +148,83 @@ def _agent_from_row(row: dict[str, Any]) -> Agent:
     )
 
 
+def holdout_only(
+    from_run: str,
+    out_dir: str,
+    delay: float = 4.0,
+    work_dir: str = ".arena",
+) -> dict[str, Any]:
+    """Evaluate the champion of a finished run on the held-out tasks.
+
+    Used when the arena run is already on disk: no generation is replayed, only
+    the two evaluations, so the whole thing costs two model calls.
+    """
+    from google import genai
+
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        raise SystemExit("GEMINI_API_KEY is not set")
+
+    traced = init_sentry()
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    source = Path(from_run)
+
+    roots = prepare(work_dir)
+    holdout_truth = ground_truth(roots, HOLDOUT_TASKS)
+    (out / "truth-holdout.json").write_text(
+        json.dumps(holdout_truth, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    best_ever = None
+    first_generation = None
+    for path in sorted(source.glob("generation-*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if first_generation is None:
+            first_generation = payload["agents"]
+        for row in payload["agents"]:
+            if best_ever is None or row["fitness"] > best_ever["fitness"]:
+                best_ever = row
+    if best_ever is None:
+        raise SystemExit("no generations found in %s" % source)
+    starter = max(first_generation, key=lambda row: row["fitness"]) if first_generation else None
+
+    client = genai.Client(api_key=api_key)
+    world = World(roots)
+    records = []
+    for label, row in (("champion", best_ever), ("generation-0 best", starter)):
+        if row is None:
+            continue
+        agent = _agent_from_row(row["agent"])
+        record = run_agent(client, world, holdout_truth, agent, HOLDOUT_TASKS, label)
+        records.append(record)
+        print(
+            "holdout %s %s (%s): %d/%d correct, %d false OK, %d tokens"
+            % (
+                label,
+                agent.lineage,
+                agent.genes.label(),
+                record["score"]["correct"],
+                record["score"]["items"],
+                record["score"]["false_ok"],
+                record["tokens"],
+            ),
+            flush=True,
+        )
+        time.sleep(delay)
+    sentry_sdk.flush(timeout=10)
+
+    payload = {
+        "run_id": json.loads((source / "summary.json").read_text(encoding="utf-8"))["run_id"],
+        "evaluated_at": _now(),
+        "traced": traced,
+        "model": agentrun.MODEL,
+        "holdout": records,
+    }
+    (out / "holdout.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return payload
+
+
 def run(
     generations: int = 12,
     population_size: int = 24,

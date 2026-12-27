@@ -22,6 +22,14 @@ on:
         description: "Skip generations already written to runs/"
         type: boolean
         default: false
+      mode:
+        description: "arena = run the generations; holdout = score a finished run's champion"
+        type: choice
+        options: [arena, holdout]
+        default: arena
+      from_run:
+        description: "With mode=holdout: the finished run directory"
+        default: "runs/actions-52046032074"
 
 permissions:
   contents: write
@@ -49,12 +57,17 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ENVIRONMENT: github-actions
         run: |
-          python evolve.py \
-            --generations "${{ inputs.generations }}" \
-            --population "${{ inputs.population }}" \
-            --delay "${{ inputs.delay }}" \
-            ${{ inputs.resume && '--resume' || '' }} \
-            --out "runs/actions-${{ github.run_id }}"
+          if [ "${{ inputs.mode }}" = "holdout" ]; then
+            python evolve.py --holdout-only --from-run "${{ inputs.from_run }}" \
+              --delay "${{ inputs.delay }}" --out "runs/holdout-${{ github.run_id }}"
+          else
+            python evolve.py \
+              --generations "${{ inputs.generations }}" \
+              --population "${{ inputs.population }}" \
+              --delay "${{ inputs.delay }}" \
+              ${{ inputs.resume && '--resume' || '' }} \
+              --out "runs/actions-${{ github.run_id }}"
+          fi
 
       - name: Upload the artifacts
         if: always()

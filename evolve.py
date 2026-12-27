@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 
-from darwin.evolve import run
+from darwin.evolve import holdout_only, run
 
 
 def main() -> int:
@@ -23,7 +23,15 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true", help="skip generations already on disk")
     parser.add_argument("--no-holdout", action="store_true", help="skip the held-out tasks")
     parser.add_argument("--work-dir", default=".arena", help="where the repositories are cloned")
+    parser.add_argument("--holdout-only", action="store_true", help="score an existing run's champion on the held-out tasks")
+    parser.add_argument("--from-run", default="", help="the finished run directory to take the champion from")
     args = parser.parse_args()
+
+    if args.holdout_only:
+        if not args.from_run:
+            raise SystemExit("--holdout-only needs --from-run")
+        holdout_only(args.from_run, args.out, delay=args.delay, work_dir=args.work_dir)
+        return 0
 
     run(
         generations=args.generations,
