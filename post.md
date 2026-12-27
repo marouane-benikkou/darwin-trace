@@ -1,6 +1,6 @@
 This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)
 
-**TL;DR.** I built a population of 24 agents, gave each one a different set of genes, and let it run for 12 generations against the same 43 claims about six repositories. One model call per agent per generation, 290 calls in total, on the free tier. Every generation the weakest third went extinct and the strongest third reproduced.
+**TL;DR.** I built a population of 24 agents, gave each one a different set of genes, and let it run for 12 generations against the same 43 claims about six repositories. That is 288 agent-runs, one model call each, on the free tier. Every generation the weakest third went extinct and the strongest third reproduced.
 
 | | generation 0 | generation 11 |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/cha
 | false OKs, whole generation | 83 | 21 |
 | mean fitness | 0.749 | 0.852 |
 
-The interesting result is not that the average went up. It is **which genes died**: the agents told to guess, and the agents that retried a dead link, are gone. What survived is the unromantic strategy: check what you can, and say `unknown` when you cannot check.
+The interesting result is not that the average went up. It is **which genes lost**: every agent that retried a dead link is dead itself (9 at the start, none at the end), and the guessers went from 8 to 3. What took over is the unromantic strategy: check what you can, and say `unknown` when you cannot check.
 
 The rest of this post is the evidence, including two things that went wrong: my referee was wrong about one URL, and the whole run ended up in a single Sentry trace instead of one per agent. Both are in here, with the numbers they changed.
 
@@ -16,7 +16,7 @@ The rest of this post is the evidence, including two things that went wrong: my 
 
 Darwin Trace is a genetic algorithm where the thing evolving is an agent.
 
-An agent is a body plus a brain. The body is deterministic and lives in its genes: how many of the claims it checks, and what it does when a check fails. The brain is exactly one model call, which reads the evidence the body collected and returns a verdict for every claim. That is the whole cost model, and it is why 24 agents times 12 generations fits in a free tier: 290 calls.
+An agent is a body plus a brain. The body is deterministic and lives in its genes: how many of the claims it checks, and what it does when a check fails. The brain is exactly one model call, which reads the evidence the body collected and returns a verdict for every claim. That is the whole cost model, and it is why 24 agents times 12 generations fits in a free tier: 288 calls.
 
 | gene | values | what it changes |
 | --- | --- | --- |
@@ -52,13 +52,13 @@ fitness = 0.60 x accuracy
         + 0.10 x (1 - min(tokens / 4000, 1))
 ```
 
-A lie costs more than a miss. An agent that answers `unknown` everywhere gets a perfect honesty score and an accuracy of 16%, which is not enough to survive.
+A lie costs more than a miss, but not enough more: an agent that answers `unknown` everywhere gets a perfect honesty score, an accuracy of 16% and a fitness around 0.45, which is enough to sit in the middle of a population of 24 and never be culled. That is a hole, and it is in the list at the end.
 
 ## Demo
 
 - Code: https://github.com/marouane-benikkou/darwin-trace
-- The run that produced every number here: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52046032074
-- The held-out evaluation: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52051919266
+- The run that produced every number here: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52046032074 (it also spent 2 model calls on a first held-out evaluation)
+- The held-out evaluation used in section 5: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52051919266 (3 model calls, run after I fixed the referee)
 - Traces: https://marouane-benikkou.sentry.io/projects/darwin-trace/ (project `darwin-trace`, environment `github-actions`)
 
 ```
@@ -81,7 +81,7 @@ Each lineage also gets a conversation id, `darwin-a013`, so the Agents view grou
 
 Every extinction is a Sentry event tagged `darwin.fate: extinct` with the lineage, the generation and the genes that died with it, so the deaths group into one issue instead of scrolling past in a log.
 
-**What is wrong with this setup, honestly:** I created the spans with `start_span`, and in this SDK that means the 288 arena agent-generations share one trace id: they are subtrees of a single trace, not 288 traces. The two held-out evaluations ran in a fresh process, which is why the waterfall screenshot below is a clean, small trace. The Conversations view still separates the lives correctly, which is how I read the run, but if I did this again each agent would get its own transaction. The fix is one line, and it is in the repo for the next run.
+**What is wrong with this setup, honestly:** I created the spans with `start_span`, and in this SDK that means the 288 arena agent-generations share one trace id: they are subtrees of a single trace, not 288 traces. The held-out evaluations ran in separate processes, which is why the waterfall screenshot below is a clean, small trace. The Conversations view still separates the lives correctly, which is how I read the run, but if I did this again each agent would get its own transaction. The fix is one line, and it is in the repo for the next run.
 
 ## What the Traces Showed
 
@@ -89,13 +89,13 @@ Every extinction is a Sentry event tagged `darwin.fate: extinct` with the lineag
 
 | | value |
 | --- | --- |
-| model calls | 290 |
+| model calls, twelve generations | 288 |
 | tool calls | 9,865 (1,054 failed) |
 | retries by the body | 319 |
 | tokens, input + output | 766,234 |
-| average tokens per agent-run | 2642 |
+| average tokens per agent-run | 2,642 |
 | agent wall time, summed | 21 min |
-| cost of the whole experiment | $0.473 (Sentry's estimate for the project) |
+| cost of the whole experiment | $0.476 (Sentry's estimate for the project) |
 | extinctions | 96 |
 
 The run took 48 minutes in Actions, most of it waiting: the free tier allows about 15 requests a minute, so the script sleeps five seconds between calls on purpose.
@@ -135,15 +135,15 @@ The numbers in the rest of this post are the rescored ones.
 | prompt style | skeptic 9, terse 8, optimist 6, procedure 1 | terse 20, procedure 3, skeptic 1 |
 | tool strategy | thorough 9, batch 8, sample 5, none 2 | batch 12, thorough 9, none 3 |
 
-Two things stand out. First, **`retry` is gone**: it started with 9 agents and ended with none. Retrying a check that fails for a reason (a 404, a name that does not resolve) is pure cost, and the traces show it: the retry span runs, the second attempt fails the same way, and the agent has spent another call's worth of time for nothing.
+Three things stand out. First, **`retry` is gone**: it started with 9 agents and ended with none. Retrying a check that fails for a reason (a 404, a name that does not resolve) is pure cost, and the traces show it: the retry span runs, the second attempt fails the same way, and the agent has spent another call's worth of time for nothing. The guessers did not disappear, they shrank: 8 at the start, 3 at the end, because a guess only costs points when the claim behind it was false or unknowable.
 
-Second, the population converged on saying `unknown`: 20 of the last 24 agents carry that policy, and 20 carry the terse prompt. That is not the model learning to be honest; it is the scoring function selecting for it, because a false OK costs twice as much as a miss and 7 of the 43 claims cannot be checked at all.
+Second, the population converged on saying `unknown`: 20 of the last 24 agents carry that policy, and 20 carry the terse prompt. That is not the model learning to be honest; it is the scoring function selecting for it: a false OK loses accuracy and pays the honesty term, while a miss only loses accuracy, and 7 of the 43 claims cannot be checked at all.
 
 And the uncomfortable part: **the ceiling barely moved.** Generation 0 already had an agent at 0.915. The best score anywhere in the run is 0.924, first reached in generation 4, and the average went from 0.749 to 0.852. The ceiling moved by 0.008 while the average moved by 0.103: evolution raised the floor and the middle, not the top.
 
 ### 5. Does it generalise
 
-After the twelve generations I took three agents and put them on 12 claims they had never seen: two new files, a 404, a reachable repository, and two claims no tool can check.
+After the twelve generations I took three agents and put them on 12 claims they had never seen: eight file claims, two links (one of them a 404), and two claims no tool can check.
 
 | agent | correct | false OK | tokens |
 | --- | --- | --- | --- |
@@ -157,31 +157,39 @@ Twelve claims is a small test, and I am not going to pretend it is a benchmark. 
 
 ## Traces and Screenshots
 
-**The Agents view for the run.** 292 agent runs (the 288 arena runs plus four held-out evaluations), 9,865 tool calls, and an estimated cost of $0.47 for the whole experiment. Every conversation is one lineage: `darwin-a004` ran for 48 minutes, eleven model calls, and cost $0.0135.
+**The Agents view for the run.** Sentry reports 298 agent runs, 9,646 tool calls and an estimated $0.476. The 298 are the 288 arena runs plus ten held-out evaluations (two inside the first run, then two and three in the two re-evaluations). Sentry's numbers count the spans it received; the numbers in the text count what the code did, which is 9,865 tool calls in the twelve generations alone. Where the two differ, the text follows the artifacts.
 
 ![The Agents view for the darwin-trace run](docs/sentry-1-agents.png)
 
-**One life.** The champion's conversation: eleven model calls, 22K tokens, the four tools its body used, and the transcript Sentry keeps for each call, including the system prompt the agent was born with.
+**One life.** The champion's conversation, `darwin-a034`: eleven model calls, 26K tokens, $0.0161, no errors, the four tools its body used, and the transcript Sentry keeps for each call, starting with the system prompt the agent was born with.
 
 ![The champion's conversation](docs/sentry-2-conversation.png)
 
-**One agent-generation.** A waterfall of a single evaluation: the `invoke_agent` root, the batch span that runs the checks, the `execute_tool` spans under it, the one `check_link` that came back 404, and the model span with 673 input tokens and 91 output tokens. This is the shape of every one of the 290 calls.
+**One agent-generation.** A waterfall of one held-out evaluation (`invoke_agent a004 gen 0`, 44 spans): the `invoke_agent` root, the batch span that runs the twelve checks, the `execute_tool` spans under it, the one `check_link` that came back 404, and the model span selected on the right, with 673 input tokens, 91 output tokens and the system prompt as its input.
 
 ![A trace with the model span selected](docs/sentry-3-trace.png)
 
-**The deaths.** Every extinction is an event, and Sentry groups them into one issue: 96 extinctions plus one summary per generation, each with the lineage and the genes that died in its tags. The screenshot reads 112 because it also caught a few events from my test runs before the real one.
+**The deaths.** Every extinction is an event tagged with the lineage and the genes that died with it, and Sentry groups them into one issue. The screenshot reads 112 events: the 96 extinctions of the run, the 12 generation summaries that also contain the word, and 4 events from my test runs before the real one.
 
 ![The extinction issue](docs/sentry-4-extinctions.png)
 
-And the four figures, all generated from the run artifacts by `analysis.py`:
+And four figures, all generated from the run artifacts by `analysis.py`:
 
 ![Fitness and false OKs by generation](docs/fig-fitness.png)
 
+*Mean fitness, best fitness and mean accuracy per generation, with that generation's false OKs as bars on the right-hand axis. The bars fall from 83 to 21; the lines rise.*
+
 ![What survives](docs/fig-genes.png)
+
+*The share of the population carrying each failure policy (left) and each tool strategy (right). `retry` and `sample` disappear entirely; `unknown` and `batch` take over.*
 
 ![Lives and extinctions](docs/fig-lives.png)
 
+*One bar per lineage, from the generation it was born to the generation it last ran. Green survived to generation 11, red went extinct. 112 lineages in total, 88 of them dead.*
+
 ![Failure policy and honesty](docs/fig-policy.png)
+
+*Mean accuracy and false OKs per agent-run, grouped by the failure policy the agent was born with, over all 288 runs.*
 
 ## Bonus
 
@@ -189,11 +197,11 @@ The bonus prompt asks for broken tool calls and wasted tokens. This run is full 
 
 - **1,054 failed tool calls**, each recorded as `error.type: tool_error` on its span rather than being turned into a pass. The two honest failures are a host that does not resolve and an address that times out; the dishonest-looking ones are a `package.json` that is not valid JSON, where the parse error *is* the answer.
 - **319 retries**, almost all of them on checks that could not succeed, and all of them visible as `retry.backoff` spans next to the failed attempt.
-- **3 agents that check nothing at all** (`tool_strategy: none`) survived into the last generation, because they never lie and the middle third of the population is not killed. They score about 16% accuracy by answering `unknown` to everything. That is a hole in the fitness function, not a discovery: honesty without evidence is cheap.
+- **3 agents that check nothing at all** (`tool_strategy: none`) survived into the last generation, because the middle third of the population is not killed: two of them answer `unknown` to everything and score 16%, the third guesses and scores 63% with nine false OKs. That is a hole in the fitness function, not a discovery: honesty without evidence is cheap, and cheap beats nothing.
 
 ## What I would fix next
 
-1. **One transaction per agent**, so each of the 290 calls is its own trace instead of a subtree of one. The Conversations view saved this run; it should not have to.
+1. **One transaction per agent**, so each of the 288 agent-runs is its own trace instead of a subtree of one. The Conversations view saved this run; it should not have to.
 2. **A cost term that punishes abstention.** Right now an agent that checks nothing and answers `unknown` is never punished, and three of them survived. Accuracy should be measured against the claims that were checkable, not against all of them.
 3. **More tasks, and harder ones.** Six tasks and 43 claims is enough to see selection happen, and not enough to trust the winner.
 4. **A referee that is tested against a hand-labelled set.** I caught the 403 mistake by reading the traces, which is exactly the kind of thing that should have been caught by a test before the run.
