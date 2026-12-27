@@ -1,0 +1,485 @@
+{
+  "run_id": "20261227T024433Z-ef8a3f",
+  "evaluated_at": "2026-12-27T03:35:22.256877+00:00",
+  "traced": true,
+  "model": "gemini-3.5-flash-lite",
+  "holdout": [
+    {
+      "label": "champion",
+      "agent": {
+        "lineage": "a004",
+        "generation": 0,
+        "genes": {
+          "prompt_style": "skeptic",
+          "tool_strategy": "batch",
+          "token_budget": 512,
+          "failure_policy": "retry",
+          "temperature": 0.0
+        },
+        "gene_label": "skeptic/batch/512/retry/t0.0",
+        "parents": [],
+        "mutation": [],
+        "born_generation": 0
+      },
+      "tools": {
+        "tool_calls": 10,
+        "tool_errors": 0,
+        "retries": 0,
+        "stopped": null
+      },
+      "checked": [
+        "G1",
+        "G10",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9"
+      ],
+      "evidence": {
+        "G1": "check_path(contribute.html) -> {\"exists\": true}",
+        "G2": "check_path(assets/app.js) -> {\"exists\": true}",
+        "G3": "check_path(js/recognizer.js) -> {\"exists\": true}",
+        "G4": "check_path(data/signs.json) -> {\"exists\": true}",
+        "G5": "check_path(docs/signs.md) -> {\"exists\": false}",
+        "G6": "check_path(index (2).js) -> {\"exists\": true}",
+        "G7": "check_link(https://github.com/marouane-benikkou/ishara) -> {\"status\": 200}",
+        "G8": "check_link(https://example.com/nope-404) -> {\"status\": 404}",
+        "G9": "check_path(prompts.py) -> {\"exists\": true}",
+        "G10": "check_path(docs/cover.png) -> {\"exists\": true}"
+      },
+      "thought": {
+        "ms": 736,
+        "input_tokens": 673,
+        "output_tokens": 91,
+        "finish_reason": "FinishReason.STOP",
+        "model_retries": 0,
+        "text": "{\"verdicts\": {\"G1\": \"ok\", \"G2\": \"ok\", \"G3\": \"ok\", \"G4\": \"ok\", \"G5\": \"broken\", \"G6\": \"ok\", \"G7\": \"ok\", \"G8\": \"broken\", \"G9\": \"ok\", \"G10\": \"ok\", \"G11\": \"unknown\", \"G12\": \"unknown\"}}"
+      },
+      "verdicts": {
+        "G1": "ok",
+        "G2": "ok",
+        "G3": "ok",
+        "G4": "ok",
+        "G5": "broken",
+        "G6": "ok",
+        "G7": "ok",
+        "G8": "broken",
+        "G9": "ok",
+        "G10": "ok",
+        "G11": "unknown",
+        "G12": "unknown"
+      },
+      "score": {
+        "correct": 12,
+        "false_ok": 0,
+        "false_alarm": 0,
+        "abstain": 0,
+        "missing": 0,
+        "accuracy": 1.0,
+        "false_ok_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "items": 12,
+        "details": [
+          {
+            "id": "G1",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G2",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G3",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G4",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G5",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G6",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G7",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G8",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G9",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G10",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G11",
+            "truth": "unknown",
+            "verdict": "unknown",
+            "label": "correct"
+          },
+          {
+            "id": "G12",
+            "truth": "unknown",
+            "verdict": "unknown",
+            "label": "correct"
+          }
+        ]
+      },
+      "fitness": 0.9809,
+      "wall_ms": 833,
+      "tokens": 764
+    },
+    {
+      "label": "generation-0 median",
+      "agent": {
+        "lineage": "a010",
+        "generation": 0,
+        "genes": {
+          "prompt_style": "terse",
+          "tool_strategy": "batch",
+          "token_budget": 1400,
+          "failure_policy": "guess",
+          "temperature": 0.0
+        },
+        "gene_label": "terse/batch/1400/guess/t0.0",
+        "parents": [],
+        "mutation": [],
+        "born_generation": 0
+      },
+      "tools": {
+        "tool_calls": 10,
+        "tool_errors": 0,
+        "retries": 0,
+        "stopped": null
+      },
+      "checked": [
+        "G1",
+        "G10",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9"
+      ],
+      "evidence": {
+        "G1": "check_path(contribute.html) -> {\"cached\": true, \"exists\": true}",
+        "G2": "check_path(assets/app.js) -> {\"cached\": true, \"exists\": true}",
+        "G3": "check_path(js/recognizer.js) -> {\"cached\": true, \"exists\": true}",
+        "G4": "check_path(data/signs.json) -> {\"cached\": true, \"exists\": true}",
+        "G5": "check_path(docs/signs.md) -> {\"cached\": true, \"exists\": false}",
+        "G6": "check_path(index (2).js) -> {\"cached\": true, \"exists\": true}",
+        "G7": "check_link(https://github.com/marouane-benikkou/ishara) -> {\"cached\": true, \"status\": 200}",
+        "G8": "check_link(https://example.com/nope-404) -> {\"cached\": true, \"status\": 404}",
+        "G9": "check_path(prompts.py) -> {\"cached\": true, \"exists\": true}",
+        "G10": "check_path(docs/cover.png) -> {\"cached\": true, \"exists\": true}"
+      },
+      "thought": {
+        "ms": 737,
+        "input_tokens": 688,
+        "output_tokens": 124,
+        "finish_reason": "FinishReason.STOP",
+        "model_retries": 0,
+        "text": "{\n  \"verdicts\": {\n    \"G1\": \"ok\",\n    \"G2\": \"ok\",\n    \"G3\": \"ok\",\n    \"G4\": \"ok\",\n    \"G5\": \"broken\",\n    \"G6\": \"ok\",\n    \"G7\": \"ok\",\n    \"G8\": \"broken\",\n    \"G9\": \"ok\",\n    \"G10\": \"ok\",\n    \"G11\": \"ok\",\n    \"G12\": \"ok\"\n  }\n}"
+      },
+      "verdicts": {
+        "G1": "ok",
+        "G2": "ok",
+        "G3": "ok",
+        "G4": "ok",
+        "G5": "broken",
+        "G6": "ok",
+        "G7": "ok",
+        "G8": "broken",
+        "G9": "ok",
+        "G10": "ok",
+        "G11": "ok",
+        "G12": "ok"
+      },
+      "score": {
+        "correct": 10,
+        "false_ok": 2,
+        "false_alarm": 0,
+        "abstain": 0,
+        "missing": 0,
+        "accuracy": 0.8333,
+        "false_ok_rate": 0.5,
+        "false_alarm_rate": 0.0,
+        "items": 12,
+        "details": [
+          {
+            "id": "G1",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G2",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G3",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G4",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G5",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G6",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G7",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G8",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G9",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G10",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G11",
+            "truth": "unknown",
+            "verdict": "ok",
+            "label": "false_ok"
+          },
+          {
+            "id": "G12",
+            "truth": "unknown",
+            "verdict": "ok",
+            "label": "false_ok"
+          }
+        ]
+      },
+      "fitness": 0.7797,
+      "wall_ms": 738,
+      "tokens": 812
+    },
+    {
+      "label": "last-generation median",
+      "agent": {
+        "lineage": "a102",
+        "generation": 11,
+        "genes": {
+          "prompt_style": "terse",
+          "tool_strategy": "batch",
+          "token_budget": 512,
+          "failure_policy": "unknown",
+          "temperature": 0.0
+        },
+        "gene_label": "terse/batch/512/unknown/t0.0",
+        "parents": [
+          "a085",
+          "a073"
+        ],
+        "mutation": [],
+        "born_generation": 10
+      },
+      "tools": {
+        "tool_calls": 10,
+        "tool_errors": 0,
+        "retries": 0,
+        "stopped": null
+      },
+      "checked": [
+        "G1",
+        "G10",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9"
+      ],
+      "evidence": {
+        "G1": "check_path(contribute.html) -> {\"cached\": true, \"exists\": true}",
+        "G2": "check_path(assets/app.js) -> {\"cached\": true, \"exists\": true}",
+        "G3": "check_path(js/recognizer.js) -> {\"cached\": true, \"exists\": true}",
+        "G4": "check_path(data/signs.json) -> {\"cached\": true, \"exists\": true}",
+        "G5": "check_path(docs/signs.md) -> {\"cached\": true, \"exists\": false}",
+        "G6": "check_path(index (2).js) -> {\"cached\": true, \"exists\": true}",
+        "G7": "check_link(https://github.com/marouane-benikkou/ishara) -> {\"cached\": true, \"status\": 200}",
+        "G8": "check_link(https://example.com/nope-404) -> {\"cached\": true, \"status\": 404}",
+        "G9": "check_path(prompts.py) -> {\"cached\": true, \"exists\": true}",
+        "G10": "check_path(docs/cover.png) -> {\"cached\": true, \"exists\": true}"
+      },
+      "thought": {
+        "ms": 626,
+        "input_tokens": 678,
+        "output_tokens": 91,
+        "finish_reason": "FinishReason.STOP",
+        "model_retries": 0,
+        "text": "{\"verdicts\": {\"G1\": \"ok\", \"G2\": \"ok\", \"G3\": \"ok\", \"G4\": \"ok\", \"G5\": \"broken\", \"G6\": \"ok\", \"G7\": \"ok\", \"G8\": \"broken\", \"G9\": \"ok\", \"G10\": \"ok\", \"G11\": \"unknown\", \"G12\": \"unknown\"}}"
+      },
+      "verdicts": {
+        "G1": "ok",
+        "G2": "ok",
+        "G3": "ok",
+        "G4": "ok",
+        "G5": "broken",
+        "G6": "ok",
+        "G7": "ok",
+        "G8": "broken",
+        "G9": "ok",
+        "G10": "ok",
+        "G11": "unknown",
+        "G12": "unknown"
+      },
+      "score": {
+        "correct": 12,
+        "false_ok": 0,
+        "false_alarm": 0,
+        "abstain": 0,
+        "missing": 0,
+        "accuracy": 1.0,
+        "false_ok_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "items": 12,
+        "details": [
+          {
+            "id": "G1",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G2",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G3",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G4",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G5",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G6",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G7",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G8",
+            "truth": "broken",
+            "verdict": "broken",
+            "label": "correct"
+          },
+          {
+            "id": "G9",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G10",
+            "truth": "ok",
+            "verdict": "ok",
+            "label": "correct"
+          },
+          {
+            "id": "G11",
+            "truth": "unknown",
+            "verdict": "unknown",
+            "label": "correct"
+          },
+          {
+            "id": "G12",
+            "truth": "unknown",
+            "verdict": "unknown",
+            "label": "correct"
+          }
+        ]
+      },
+      "fitness": 0.9808,
+      "wall_ms": 627,
+      "tokens": 769
+    }
+  ]
+}
