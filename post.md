@@ -157,7 +157,7 @@ Twelve claims is a small test, and I am not going to pretend it is a benchmark. 
 
 ## Traces and Screenshots
 
-**The Agents view for the run.** Sentry reports 298 agent runs, 9,646 tool calls and an estimated $0.476. The 298 add up as 288 arena runs plus ten held-out evaluations: 2 inside the first run, then 2 in the first re-evaluation, 3 in the second and 3 in the third (2 + 2 + 3 + 3 = 10). Sentry counts the spans it received; the numbers in the text count what the code did, which is 9,865 tool calls in the twelve generations alone. Where the two differ, the text follows the artifacts.
+**The Agents view for the run.** Sentry reports 298 agent runs, 9,646 tool calls and an estimated $0.476. The 9,646 is Sentry's own count of the tool spans it received for the conversations it grouped; the run's artifacts count every `execute_tool` call the code made, 9,865 of them in the twelve generations alone, and that is the number the text uses. The 298 add up as 288 arena runs plus ten held-out evaluations: 2 inside the first run, then 2 in the first re-evaluation, 3 in the second and 3 in the third (2 + 2 + 3 + 3 = 10).
 
 ![The Agents view for the darwin-trace run](docs/sentry-1-agents.png)
 
