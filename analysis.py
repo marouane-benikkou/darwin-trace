@@ -24,6 +24,17 @@ MUTED = "#6b7280"
 ACCENT = "#dc2626"
 GOOD = "#059669"
 BLUE = "#2563eb"
+# a palette where every series is distinguishable, also for red-green colour blindness
+PALETTE = {
+    "retry": "#2563eb",
+    "stop": "#f59e0b",
+    "guess": "#dc2626",
+    "unknown": "#059669",
+    "none": "#7c3aed",
+    "sample": "#0891b2",
+    "thorough": "#f59e0b",
+    "batch": "#2563eb",
+}
 
 
 def load(run_dir: Path) -> dict:
@@ -168,6 +179,8 @@ def fig_fitness(data: dict, out: Path) -> None:
     ax.set_xlabel("generation")
     ax.set_ylabel("score")
     ax.set_ylim(0, 1)
+    ax.set_xlim(-0.5, len(x) - 0.5)
+    ax.set_xticks(range(0, len(x), 2))
     ax.grid(alpha=0.15)
     ax2 = ax.twinx()
     ax2.bar(x, [row["false_ok"] for row in rows], color=ACCENT, alpha=0.25, label="false OKs")
@@ -185,7 +198,7 @@ def fig_fitness(data: dict, out: Path) -> None:
 def fig_genes(data: dict, out: Path) -> None:
     gens = data["_gens"]
     policies = ["retry", "stop", "guess", "unknown"]
-    colors = {"retry": BLUE, "stop": MUTED, "guess": ACCENT, "unknown": GOOD}
+    colors = PALETTE
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), dpi=170, sharey=True)
     for ax, gene, values in (
         (axes[0], "failure_policy", policies),
@@ -199,7 +212,9 @@ def fig_genes(data: dict, out: Path) -> None:
                 shares[value].append(counts.get(value, 0) / len(rows))
         x = [gen["generation"] for gen in gens]
         ax.stackplot(x, [shares[v] for v in values], labels=values,
-                     colors=[colors.get(v, "#9ca3af") for v in values], alpha=0.85)
+                     colors=[colors[v] for v in values], alpha=0.9)
+        ax.set_xlim(-0.25, len(x) - 0.75)
+        ax.set_xticks(range(0, len(x), 2))
         ax.set_title(gene.replace("_", " "), color=INK, fontsize=11, loc="left")
         ax.set_xlabel("generation")
         ax.set_ylim(0, 1)
@@ -221,6 +236,8 @@ def fig_lives(data: dict, out: Path) -> None:
         color = GOOD if life["alive"] else ACCENT
         ax.barh(index, end - start + 1, left=start, height=0.7, color=color, alpha=0.85)
     ax.set_yticks([])
+    ax.set_xlim(-0.5, data["generations"] - 0.5)
+    ax.set_xticks(range(0, data["generations"], 2))
     ax.set_xlabel("generation")
     ax.set_ylabel("each bar is one lineage, in order of birth")
     ax.set_title("Lives and extinctions: green survived, red died out", color=INK, fontsize=12, loc="left")
