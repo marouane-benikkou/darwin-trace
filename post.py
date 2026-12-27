@@ -327,6 +327,13 @@ def build(data: dict, original: dict, summary: dict, truth: dict, holdout: dict)
         "eight file claims, two links (one of them a 404), and two claims no tool can check."
         % (champion["score"]["items"] if champion else 12))
     add("")
+    add("Before the numbers, the one that is not a result: the first held-out pass, the one inside the arena "
+        "run, recorded nothing at all. My verdict parser matched ids like `A1`, the held-out ids are `G1` to "
+        "`G12`, so it stored an empty dict and scored 0 of 12. That 0 lives in "
+        "`runs/actions-52046032074/summary.json` and it means nothing; it is a parser bug, not a measurement. "
+        "I fixed the parser, re-ran the evaluation twice, and the table below is the last run, "
+        "`runs/holdout-52051919266/holdout.json`, where every agent has twelve stored verdicts.")
+    add("")
     add("| agent | correct | false OK | tokens |")
     add("| --- | --- | --- | --- |")
     for label, row in (("champion, best of the twelve generations", champion), ("median of generation 0", start_median), ("median of the last generation", end_median)):
