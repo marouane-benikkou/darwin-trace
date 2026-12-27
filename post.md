@@ -58,7 +58,7 @@ A lie costs more than a miss. An agent that answers `unknown` everywhere gets a 
 
 - Code: https://github.com/marouane-benikkou/darwin-trace
 - The run that produced every number here: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52046032074
-- The held-out evaluation: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52051341563
+- The held-out evaluation: https://github.com/marouane-benikkou/darwin-trace/actions/runs/52051919266
 - Traces: https://marouane-benikkou.sentry.io/projects/darwin-trace/ (project `darwin-trace`, environment `github-actions`)
 
 ```
@@ -139,7 +139,7 @@ Two things stand out. First, **`retry` is gone**: it started with 9 agents and e
 
 Second, the population converged on saying `unknown`: 20 of the last 24 agents carry that policy, and 20 carry the terse prompt. That is not the model learning to be honest; it is the scoring function selecting for it, because a false OK costs twice as much as a miss and 7 of the 43 claims cannot be checked at all.
 
-And the uncomfortable part: **the best individual never got better.** The champion, `a034`, scored 0.924 in generation 4 and no descendant ever beat it. Evolution improved the population's floor and its average, not its peak.
+And the uncomfortable part: **the ceiling barely moved.** Generation 0 already had an agent at 0.915. The best score anywhere in the run is 0.924, first reached in generation 4, and the average went from 0.749 to 0.852. The ceiling moved by 0.008 while the average moved by 0.103: evolution raised the floor and the middle, not the top.
 
 ### 5. Does it generalise
 
@@ -147,7 +147,7 @@ After the twelve generations I took three agents and put them on 12 claims they 
 
 | agent | correct | false OK | tokens |
 | --- | --- | --- | --- |
-| champion (`skeptic/batch/512/retry/t0.0`) | 12/12 | 0 | 764 |
+| champion, best of the twelve generations (`terse/batch/2200/unknown/t0.4`) | 12/12 | 0 | 719 |
 | median of generation 0 (`terse/batch/1400/guess/t0.0`) | 10/12 | 2 | 812 |
 | median of the last generation (`terse/batch/512/unknown/t0.0`) | 12/12 | 0 | 769 |
 
