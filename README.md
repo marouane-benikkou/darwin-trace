@@ -20,8 +20,8 @@ to check its evidence, or does it learn to sound confident?
 
 ## What a life costs
 
-One model call per agent per generation: 24 × 12 = 288 calls, plus two held-out
-evaluations at the end. The body (which checks to run, what to do when one fails)
+One model call per agent per generation: 24 × 12 = 288 calls, plus the held-out
+evaluations at the end (three agents, one call each, in a separate run). The body (which checks to run, what to do when one fails)
 is deterministic and written in the genes; the model only makes the judgement.
 
 ## The six tasks
@@ -31,8 +31,9 @@ baddelni) with real links. Two are fixtures built to be unpleasant: a README tha
 disagrees with CONTRIBUTING.md, a `package.json` that is not valid JSON, a host
 that does not resolve, and an address that never answers.
 
-Forty-three claims. Some are true, some are false, and eight cannot be
-established by any tool that exists here. The referee is an independent checker:
+Forty-three claims. Twenty-four are true, twelve are false, and seven cannot be
+established by any tool that exists here. The held-out set has two more that
+cannot be established. The referee is an independent checker:
 three attempts, and it says `unknown` when the network will not tell it anything.
 
 ## Scoring
