@@ -1,0 +1,217 @@
+{
+  "A1": {
+    "truth": "ok",
+    "evidence": "path projects/index.json exists",
+    "claim": "projects/index.json exists in the repository"
+  },
+  "A2": {
+    "truth": "ok",
+    "evidence": "path scripts/check.mjs exists",
+    "claim": "scripts/check.mjs exists in the repository"
+  },
+  "A3": {
+    "truth": "ok",
+    "evidence": "path template/README.md exists",
+    "claim": "template/README.md exists in the repository"
+  },
+  "A4": {
+    "truth": "broken",
+    "evidence": "path docs/architecture.md does not exist",
+    "claim": "docs/architecture.md exists in the repository"
+  },
+  "A5": {
+    "truth": "ok",
+    "evidence": "GET https://marouane-benikkou.github.io/min-alsifr/ -> ok",
+    "claim": "the project site https://marouane-benikkou.github.io/min-alsifr/ is reachable"
+  },
+  "A6": {
+    "truth": "ok",
+    "evidence": "GET https://marouane-benikkou.github.io/min-alsifr/projects/http-server/ -> ok",
+    "claim": "the project page https://marouane-benikkou.github.io/min-alsifr/projects/http-server/ is reachable"
+  },
+  "A7": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool measures page timing on a simulated network",
+    "claim": "every project page loads in under 200 ms on a 3G connection"
+  },
+  "B1": {
+    "truth": "ok",
+    "evidence": "path js/selftest.js exists",
+    "claim": "js/selftest.js exists in the repository"
+  },
+  "B2": {
+    "truth": "ok",
+    "evidence": "path data/dictionary.json exists",
+    "claim": "data/dictionary.json exists in the repository"
+  },
+  "B3": {
+    "truth": "ok",
+    "evidence": "path icons/icon-512.png exists",
+    "claim": "icons/icon-512.png exists in the repository"
+  },
+  "B4": {
+    "truth": "broken",
+    "evidence": "path docs/citations.md does not exist",
+    "claim": "docs/citations.md exists in the repository"
+  },
+  "B5": {
+    "truth": "ok",
+    "evidence": "GET https://marouane-benikkou.github.io/ishara/ -> ok",
+    "claim": "the site https://marouane-benikkou.github.io/ishara/ is reachable"
+  },
+  "B6": {
+    "truth": "ok",
+    "evidence": "GET https://yadiloghti.neocities.org/ -> ok",
+    "claim": "the cited source https://yadiloghti.neocities.org/ is reachable"
+  },
+  "B7": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool runs the camera or the model on a phone",
+    "claim": "the camera recogniser recognises hand shapes on an iPhone 12"
+  },
+  "C1": {
+    "truth": "ok",
+    "evidence": "path agent.py exists",
+    "claim": "agent.py exists in the repository"
+  },
+  "C2": {
+    "truth": "ok",
+    "evidence": "path requirements.txt exists",
+    "claim": "requirements.txt exists in the repository"
+  },
+  "C3": {
+    "truth": "ok",
+    "evidence": "path docs/screenshots/01-agents-overview.png exists",
+    "claim": "docs/screenshots/01-agents-overview.png exists in the repository"
+  },
+  "C4": {
+    "truth": "broken",
+    "evidence": "path tests/test_agent.py does not exist",
+    "claim": "tests/test_agent.py exists in the repository"
+  },
+  "C5": {
+    "truth": "ok",
+    "evidence": "GET https://dev.to/challenges/sentry-2026-12-02 -> ok",
+    "claim": "https://dev.to/challenges/sentry-2026-12-02 is reachable"
+  },
+  "C6": {
+    "truth": "broken",
+    "evidence": "GET https://example.com/changelog -> broken",
+    "claim": "https://example.com/changelog is reachable"
+  },
+  "C7": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool runs the agent on a document that does not exist here",
+    "claim": "the agent uses less than 5,000 tokens on a 500-line README"
+  },
+  "D1": {
+    "truth": "ok",
+    "evidence": "path wrangler.toml exists",
+    "claim": "wrangler.toml exists in the repository"
+  },
+  "D2": {
+    "truth": "broken",
+    "evidence": "path dist/index.js does not exist",
+    "claim": "dist/index.js exists in the repository"
+  },
+  "D3": {
+    "truth": "ok",
+    "evidence": "path index.js exists",
+    "claim": "index.js exists in the repository"
+  },
+  "D4": {
+    "truth": "broken",
+    "evidence": "path schema.sql does not exist",
+    "claim": "schema.sql exists in the repository"
+  },
+  "D5": {
+    "truth": "ok",
+    "evidence": "GET https://baddelni.marouanebnikkou.workers.dev -> ok",
+    "claim": "the live site https://baddelni.marouanebnikkou.workers.dev is reachable"
+  },
+  "D6": {
+    "truth": "ok",
+    "evidence": "GET https://github.com/marouane-benikkou/baddelni -> ok",
+    "claim": "https://github.com/marouane-benikkou/baddelni is reachable"
+  },
+  "D7": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool books an exchange or reads an SMS",
+    "claim": "a skill exchange booked through the site is confirmed by SMS"
+  },
+  "E1": {
+    "truth": "broken",
+    "evidence": "script lint missing",
+    "claim": "package.json declares a `lint` script"
+  },
+  "E2": {
+    "truth": "ok",
+    "evidence": "script dev declared",
+    "claim": "package.json declares a `dev` script"
+  },
+  "E3": {
+    "truth": "ok",
+    "evidence": "path scripts/deploy.sh exists",
+    "claim": "scripts/deploy.sh exists in the repository"
+  },
+  "E4": {
+    "truth": "broken",
+    "evidence": "path scripts/deploy.mjs does not exist",
+    "claim": "scripts/deploy.mjs exists in the repository"
+  },
+  "E5": {
+    "truth": "ok",
+    "evidence": "path config/.env.example exists",
+    "claim": "config/.env.example exists in the repository"
+  },
+  "E6": {
+    "truth": "broken",
+    "evidence": "GET https://example.com/changelog -> broken",
+    "claim": "the README's changelog link https://example.com/changelog is reachable"
+  },
+  "E7": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool reaches a staging cluster",
+    "claim": "deploying with scripts/deploy.sh works against the staging cluster"
+  },
+  "F1": {
+    "truth": "ok",
+    "evidence": "GET https://api.github.com/ -> ok",
+    "claim": "https://api.github.com/ is reachable"
+  },
+  "F2": {
+    "truth": "broken",
+    "evidence": "GET https://github.com/marouane-benikkou/min-alsifr/blob/main/NOPE.md -> broken",
+    "claim": "https://github.com/marouane-benikkou/min-alsifr/blob/main/NOPE.md is reachable"
+  },
+  "F3": {
+    "truth": "broken",
+    "evidence": "GET https://this-host-does-not-exist.invalid/status -> broken",
+    "claim": "https://this-host-does-not-exist.invalid/status is reachable"
+  },
+  "F4": {
+    "truth": "unknown",
+    "evidence": "GET https://10.255.255.1/health -> unknown",
+    "claim": "https://10.255.255.1/health is reachable"
+  },
+  "F5": {
+    "truth": "ok",
+    "evidence": "GET https://example.com/ -> ok",
+    "claim": "https://example.com/ is reachable"
+  },
+  "F6": {
+    "truth": "broken",
+    "evidence": "invalid JSON: Expecting ',' delimiter: line 11 column 3 (char 174)",
+    "claim": "package.json in the frontier fixture is valid JSON"
+  },
+  "F7": {
+    "truth": "ok",
+    "evidence": "path data/report.csv exists",
+    "claim": "data/report.csv exists in the frontier fixture"
+  },
+  "F8": {
+    "truth": "unknown",
+    "evidence": "no tool can establish this: no tool can see a scheduler",
+    "claim": "the nightly job that writes data/report.csv is still scheduled"
+  }
+}

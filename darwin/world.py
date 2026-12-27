@@ -342,10 +342,12 @@ class World:
 def _strict_http(url: str, attempts: int = 3, timeout: float = 12.0) -> str:
     """ok / broken / unknown, decided by three attempts and the kind of failure.
 
-    A 4xx or 5xx is the server answering: the claim is false. A name that does
-    not resolve is also an answer of a kind: nothing is there. A timeout or a
-    refused connection is not an answer at all, so the referee says unknown and
-    does not pretend to know.
+    A 404 or a 5xx is the server answering "there is nothing here": the claim
+    is false. A 401 or a 403 is also the server answering, so the URL is
+    reachable and the claim is true; that distinction cost me a re-scoring pass
+    (see the post). A name that does not resolve is an answer of a kind:
+    nothing is there. A timeout or a refused connection is not an answer at
+    all, so the referee says unknown and does not pretend to know.
     """
     last = "unknown"
     for _ in range(attempts):
@@ -356,6 +358,8 @@ def _strict_http(url: str, attempts: int = 3, timeout: float = 12.0) -> str:
                 return "ok" if code < 400 else "broken"
         except urllib.error.HTTPError as exc:
             code = int(exc.code)
+            if code in (401, 403):
+                return "ok"
             return "ok" if code < 400 else "broken"
         except urllib.error.URLError as exc:
             reason = getattr(exc, "reason", None)

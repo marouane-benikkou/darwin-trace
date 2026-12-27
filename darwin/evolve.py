@@ -176,25 +176,33 @@ def holdout_only(
         json.dumps(holdout_truth, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    best_ever = None
-    first_generation = None
+    generations = []
     for path in sorted(source.glob("generation-*.json")):
-        payload = json.loads(path.read_text(encoding="utf-8"))
-        if first_generation is None:
-            first_generation = payload["agents"]
-        for row in payload["agents"]:
-            if best_ever is None or row["fitness"] > best_ever["fitness"]:
-                best_ever = row
-    if best_ever is None:
+        generations.append(json.loads(path.read_text(encoding="utf-8")))
+    if not generations:
         raise SystemExit("no generations found in %s" % source)
-    starter = max(first_generation, key=lambda row: row["fitness"]) if first_generation else None
+
+    def median(rows: list[dict[str, Any]]) -> dict[str, Any]:
+        ordered = sorted(rows, key=lambda row: row["fitness"])
+        return ordered[len(ordered) // 2]
+
+    best_ever = max((row for gen in generations for row in gen["agents"]), key=lambda row: row["fitness"])
+    first_generation = generations[0]["agents"]
+    last_generation = generations[-1]["agents"]
 
     client = genai.Client(api_key=api_key)
     world = World(roots)
     records = []
-    for label, row in (("champion", best_ever), ("generation-0 best", starter)):
-        if row is None:
+    chosen = [
+        ("champion", best_ever),
+        ("generation-0 median", median(first_generation)),
+        ("last-generation median", median(last_generation)),
+    ]
+    seen: set[str] = set()
+    for label, row in chosen:
+        if row is None or row["agent"]["lineage"] in seen:
             continue
+        seen.add(row["agent"]["lineage"])
         agent = _agent_from_row(row["agent"])
         record = run_agent(client, world, holdout_truth, agent, HOLDOUT_TASKS, label)
         records.append(record)
